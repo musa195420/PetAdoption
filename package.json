@@ -2,27 +2,31 @@
   "name": "petadoption",
   "version": "1.0.0",
   "description": "\"# PetAdoption\"",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "nodemon app.js"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "check": "node scripts/check-syntax.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@hapi/joi": "^17.1.1",
-    "@types/hapi__joi": "^17.1.15",
-    "bcrypt": "^5.1.1",
-    "dotenv": "^16.4.7",
-    "express": "^5.1.0",
+    "bcrypt": "^6.0.0",
+    "dotenv": "^17.2.3",
+    "express": "^5.3.0",
     "jsonwebtoken": "^9.0.2",
-    "multer": "^1.4.5-lts.2",
-    "mysql": "^2.18.1",
+    "multer": "^2.5.0",
     "winston": "^3.17.0",
-    "winston-mongodb": "^6.0.0"
+    "winston-mongodb": "^6.0.0",
+    "joi": "^18.3.2",
+    "@supabase/supabase-js": "^2.49.4",
+    "socket.io": "^4.8.1",
+    "stripe": "^18.2.1"
   },
-  "devDependencies": {
-    "nodemon": "^3.1.9"
+  "devDependencies": {},
+  "engines": {
+    "node": ">=26.13.1 <27"
   }
 }

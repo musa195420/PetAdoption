@@ -1,14 +1,9 @@
-const {createPool} = require("mysql");
+const { createClient } = require('@supabase/supabase-js');
+require('./environment');
 
-const pool = createPool(
-    {
-        port:process.env.DB_PORT,
-        host:process.env.DB_HOST,
-        user:process.env.DB_USER,
-        password:process.env.DB_PASS,
-        database:process.env.MYSQL_DB,
-        connectionLimit:10,
-    }
+// Only the backend receives this key. Auth remains the app's custom JWT flow.
+module.exports = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
+  { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
 );
-
-module.exports =pool;

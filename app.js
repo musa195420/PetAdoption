@@ -1,5 +1,6 @@
 const express = require('express');
-require('dotenv').config();
+require('./config/environment');
+const path = require('node:path');
 const app = express();
 const logger = require('./config/logger');
 
@@ -18,25 +19,19 @@ const routes = {
   messages: require('./api/message/message.router'),
   favourites: require('./api/favourite/favourite.router'),
   meetups: require('./api/meetup/meetup.router'),
-  secureMeetups: require('./api/secureMeetup/secureMeetup.router')
+  secureMeetups: require('./api/secureMeetup/secureMeetup.router'),
+  verificationMeetupRouter: require("./api/verification_meetup/verificationMeetup.router"),
+  verificationUsersRouter: require("./api/verification_user/verificationUser.routes"),
+    paymentRouter: require("./api/payment/payment.routes"),
+     applicationRouter: require("./api/application/application.routes")
 };
 
-// Middlewares
+// Middleware
 app.use(express.json());
 
-// Log every request/response asynchronously
+// Keep credentials and personal data out of request/response logs.
 app.use((req, res, next) => {
-  logger.info(`[REQUEST] ${req.method} ${req.url}`, req.body);
-
-  const oldSend = res.send;
-  res.send = function (data) {
-    try {
-      logger.info(`[RESPONSE] ${req.method} ${req.url}`, JSON.parse(data));
-    } catch (err) {
-      logger.warn(`[RESPONSE] ${req.method} ${req.url} (non-JSON)`);
-    }
-    oldSend.apply(res, arguments);
-  };
+  res.on('finish', () => logger.info(`${req.method} ${req.path} ${res.statusCode}`));
   next();
 });
 
@@ -51,24 +46,31 @@ app.use('/api/disease', routes.diseases);
 app.use('/api/vaccination', routes.vaccinations);
 app.use('/api/breed', routes.breeds);
 app.use('/api/animal', routes.animals);
-app.use('/uploads', express.static('uploads'));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api/pet', routes.pets);
 app.use('/api/donor', routes.donors);
 app.use('/api/adopter', routes.adopters);
 app.use('/api/users', routes.users);
+app.use("/api/verification-meetups", routes.verificationMeetupRouter);
+app.use("/api/verification-users", routes.verificationUsersRouter);
+app.use("/api/payment", routes.paymentRouter);
+app.use("/api/application", routes.applicationRouter);
+
 
 // Base API Check
 app.get('/api', async (req, res) => {
   res.json({
-   success: 200,
+    status: 200,
+    success: true,
     message: 'REST APIs are working.'
   });
 });
 
-// Error Handler for Uncaught Routes
+// Unmatched Route Handler
 app.use((req, res) => {
   res.status(404).json({
-    success: 400,
+    status: 400,
+    success: false,
     message: 'Route not found'
   });
 });
@@ -76,10 +78,7 @@ app.use((req, res) => {
 // Global Error Handler
 app.use((err, req, res, next) => {
   logger.error('Unhandled error:', err);
-  res.status(500).json({ success: 400, message: 'Internal server error' });
+  res.status(500).json({ success: false, status: 500, message: 'Internal server error' });
 });
 
-// Start Server
-app.listen(process.env.APP_PORT, () => {
-  logger.info(`Server running on port ${process.env.APP_PORT}`);
-});
+module.exports = app;

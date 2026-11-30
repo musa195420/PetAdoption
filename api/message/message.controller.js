@@ -2,68 +2,99 @@ const {
     createMessage,
     getAllMessages,
     getMessagesByUserId,
-    getMessagesBetweenUsers,updateMessage,deleteMessage
+    getMessagesBetweenUsers,
+    updateMessage,
+    deleteMessage,
+    getChatUsers
 } = require("./message.service");
+const { getIoInstance } = require("../../socketInstance");
 
 module.exports = {
-    sendMessage: (req, res) => {
-        const body = req.body;
-        body.timestamp = new Date();
-        createMessage(body, (err, results) => {
-            if (err) return res.status(500).json({ success: 400, message: err.message });
-            return res.status(200).json({success: 200, data: results });
-        });
+    sendMessage: async (req, res) => {
+        try {
+            const body = req.body;
+            body.timestamp = new Date();
+            const result = await createMessage(body);
+            res.status(200).json({ success: true, message: "Message sent", data: result, status: 200 });
+        } catch (err) {
+            res.status(500).json({ success: false, message: err.message, status: 500 });
+        }
     },
 
-    fetchAllMessages: (req, res) => {
-        getAllMessages((err, results) => {
-            if (err) return res.status(500).json({ success: 400, message: err.message });
-            return res.status(200).json({success: 200, data: results });
-        });
+    fetchAllMessages: async (req, res) => {
+        try {
+            const result = await getAllMessages();
+            res.status(200).json({ success: true, data: result, status: 200 });
+        } catch (err) {
+            res.status(500).json({ success: false, message: err.message, status: 500 });
+        }
     },
 
-    fetchMessagesByUserId: (req, res) => {
-        const user_id = req.params.user_id;
-        getMessagesByUserId(user_id, (err, results) => {
-            if (err) return res.status(500).json({ success: 400, message: err.message });
-            return res.status(200).json({success: 200, data: results });
-        });
+    fetchMessagesByUserId: async (req, res) => {
+        try {
+            const { user_id } = req.body;
+            const result = await getMessagesByUserId(user_id);
+            res.status(200).json({ success: true, data: result, status: 200 });
+        } catch (err) {
+            res.status(500).json({ success: false, message: err.message, status: 500 });
+        }
+    },
+     fetchMessageInfoByUserId: async (req, res) => {
+        try {
+            const { user_id } = req.body;
+            const result = await getChatUsers(user_id);
+            res.status(200).json({ success: true, data: result, status: 200 });
+        } catch (err) {
+            res.status(500).json({ success: false, message: err.message, status: 500 });
+        }
     },
 
-    fetchMessagesBetween: (req, res) => {
-        const { sender_id, receiver_id } = req.params;
-        getMessagesBetweenUsers(sender_id, receiver_id, (err, results) => {
-            if (err) return res.status(500).json({ success: 400, message: err.message });
-            return res.status(200).json({success: 200, data: results });
-        });
+    fetchMessagesBetween: async (req, res) => {
+        try {
+            const { sender_id, receiver_id } = req.body;
+            const result = await getMessagesBetweenUsers(sender_id, receiver_id);
+            res.status(200).json({ success: true, data: result, status: 200 });
+        } catch (err) {
+            res.status(500).json({ success: false, message: err.message, status: 500 });
+        }
     },
-    deleteMessage: (req, res) => {
-        const message_id = req.params.message_id;
-        deleteMessage(message_id, (err, results) => {
-            if (err) {
-                console.error("Delete Error:", err);
-                return res.status(500).json({ success: 400, message: "Database error" });
-            }
-            if (results.affectedRows === 0) {
-                return res.status(404).json({ success: 400, message: "Message not found" });
-            }
-            return res.status(200).json({success: 200, message: "Message deleted successfully" });
-        });
-    },
-    
-    // Update a message
-    updateMessage: (req, res) => {
-        const data = req.body;
-        
-        updateMessage(data, (err, results) => {
-            if (err) {
-                console.error("Update Error:", err);
-                return res.status(500).json({ success: 400, message: "Database error" });
-            }
-            if (results.affectedRows === 0) {
-                return res.status(404).json({ success: 400, message: "Message not found" });
-            }
-            return res.status(200).json({success: 200, message: "Message updated successfully" });
-        });
-    }
+
+    deleteMessage: async (req, res) => {
+  try {
+    const { message_id, sender_id, receiver_id } = req.body;
+
+    const result = await deleteMessage(message_id);
+
+    console.log("Message Deleted with Id",result);
+
+    // Emit to the chat room
+    const io = getIoInstance();
+    const roomId = [sender_id, receiver_id].sort().join('_');
+    io.to(roomId).emit("deleteMessage", { message_id });
+
+    res.status(200).json({ success: true, message: "Message deleted", data: result, status: 200 });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message, status: 500 });
+  }
+},
+
+    updateMessage: async (req, res) => {
+  try {
+    const result = await updateMessage(req.body);
+
+    if (!result.length)
+      return res.status(404).json({ success: false, message: "Message not found", status: 404 });
+
+    // Emit to the chat room
+    const io = getIoInstance();
+    const { sender_id, receiver_id } = req.body;
+    const roomId = [sender_id, receiver_id].sort().join('_');
+
+    io.to(roomId).emit("updateMessage", result[0]);
+
+    res.status(200).json({ success: true, message: "Message updated", data: result, status: 200 });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message, status: 500 });
+  }
+},
 };

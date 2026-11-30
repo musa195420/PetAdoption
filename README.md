@@ -1,89 +1,59 @@
-[PetAdoption.postman_collection.json](https://github.com/user-attachments/files/20177322/PetAdoption.postman_collection.json)# 🐾 Pet Adoption App Backend
+﻿# Pet Adoption backend
 
-This is the backend service for the **Pet Adoption** platform built with **Next.js**, **Express.js**, **PostgreSQL**, and **Supabase**. It is designed to manage the core operations for pet donors, adopters, pets, health records, secure meetups, messaging, and more.
+Express 5 / CommonJS API with custom JWT authentication, Supabase database and
+storage, Socket.IO chat, Stripe payment intents, and optional MongoDB error logs.
 
----
+Use Node **26.13.1 LTS** (`.nvmrc`), Express **5.3.0**, and **npm** with the committed
+lockfile. The complete setup is in
+[the frontend local development guide](../PetAdoptionApp/LOCAL_DEVELOPMENT.md).
+Open [PetAdoption.code-workspace](../PetAdoptionApp/PetAdoption.code-workspace)
+for the **Backend**, **Flutter**, and **Full Stack** debug options.
 
-## ◉ Features
+On Windows the pinned runtime is installed locally by `scripts/setup-node.ps1`;
+`scripts/npm.ps1 ci` invokes npm with that runtime. On other OSes select `.nvmrc`
+with your Node version manager and run `npm ci`.
 
-- ⦿ **JWT Authentication**
-  - Secure login with JWT
-  - ⦿ Refresh token flow using the previous token
+Copy `.env.example` to `.env` and supply the existing project's Supabase service
+key/URL, distinct JWT secrets, TOKEN_TIME, and Stripe test secret. Local secrets,
+Admin credential files, logs and downloaded runtimes are ignored. No Firebase
+Admin key, MySQL database, SUPABASE_KEY, or Supabase client-side key is required.
 
-- ⦿ **Image Upload**
-  - Image upload using `multer`
-  - Direct storage to Supabase bucket
+```sh
+npm run check
+npm test
+npm run dev
+# Production:
+npm start
+```
 
-- ⦿ **MVC Architecture**
-  - Clear separation between Controllers, Services, and Routers
+`server.js` validates configuration before importing the API or binding a port.
+`app.js` exports Express for tests; `server.js` attaches Socket.IO to the same HTTP
+server. The default is `127.0.0.1:3020`. Set `APP_HOST=0.0.0.0` only when testing
+from a device on your LAN. `GET /api` returns:
 
-- ⦿ **Supabase Integration**
-  - Used for PostgreSQL DB and media storage
+```json
+{"status":200,"success":true,"message":"REST APIs are working."}
+```
 
----
+This endpoint is liveness only and makes no Supabase request. Successful health
+checks with local fixture values do not prove that login, database queries,
+uploads or payments can succeed.
 
-## ◎ Database Schema
+The working tree incorporates the existing `origin/supabase` implementation at
+`46737ccc67e8b785005c4a60054226327c750548`, which matches the Flutter frontend.
+The checked-out `main` was the older MySQL API. Routes, response envelopes,
+storage buckets and auth behavior now follow the existing Supabase branch;
+CommonJS is retained. Changes remain uncommitted for review.
 
-The project is backed by a relational PostgreSQL schema managed in Supabase. Key entities include:
+Modules: users, adopter/donor profiles, pets, animal/breed configuration,
+vaccination/disease/disability/health records, favourites, messages, meetups,
+secure meetups, applications, meetup/user verification, and payments. The
+existing Supabase schema and storage buckets must be supplied by the project
+owner; no SQL migrations are included or executed here.
 
-- ◎ `users`
-- ◎ `pet`, `breed`, `animaltype`
-- ◎ `donorprofile`, `adopterprofile`
-- ◎ `favorites`, `message`, `meetuprequest`, `securemeetup`
-- ◎ `healthinfo`, `disease`, `disability`, `vaccination`
-
-🗂️ Relational structure example:  
-![supabase-schema-oddfvsiltlgqlpyfwkmi (3)](https://github.com/user-attachments/assets/c944d406-ba46-4338-bd69-a97b57fb06f2)
-
-
----
----
-
-## ⦿ API Modules
-
-Each module under `api/` follows an MVC pattern:
-- `*.controller.js` → Handles HTTP requests and responses
-- `*.service.js` → Handles business logic and Supabase interactions
-- `*.router.js` → Defines Express.js routes
-
----
-
-## ⦿ Validation
-
-Input validation is handled with schemas located in the `validation/` directory for:
-- Adopter
-- Donor
-- Pet
-- User
-
----
-
-## ◎ Setup Instructions
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/musa195420/PetAdoption
-   cd PetAdoption
-
-
-
-   add .env file in root
-| #Key                       | #Description                                | #Example                                 |
-|----------------------------|---------------------------------------------|------------------------------------------|
-| `APP_PORT`                 | Port on which the backend runs              | `3020`                                   |
-| `SUPABASE_SERVICE_ROLE_KEY`| Supabase service role key (keep secret)     | `your-service-role-key`                  |
-| `SUPABASE_URL`             | Supabase project URL                        | `https://your-project.supabase.co`       |
-| `SUPABASE_KEY`             | Supabase anon/public key                    | `your-supabase-anon-key`                 |
-| `MYSQL_DB`                 | MySQL database name                         | `petadoption`                            |
-| `ACCESS_TOKEN_SECRET`      | Secret key for access token JWT             | `your-access-token-secret`               |
-| `REFRESH_TOKEN_SECRET`     | Secret key for refresh token JWT            | `your-refresh-token-secret`              |
-| `MONGODB_URL`              | MongoDB URL for storing crash logs          | `mongodb+srv://user:pass@host/db`        |
-| `TOKEN_TIME`               | Token expiry time in hours                  | `3`                                      |
-
-
-
-## Postman Request All 74 Implemented
-Find in git repo Name Pet Adoption Postman.txt
-
-
-
+Tests use local-only fixture configuration and never connect to hosted services.
+They cover health/404 contracts, startup validation, unauthorized requests,
+user schema validation, and bcrypt verification. Package upgrades keep Express
+on major 5; Multer's memory storage API and bcrypt hash/compare behavior remain.
+The deprecated @hapi/joi package was replaced by maintained Joi with unchanged
+application schemas. Request logging omits bodies and tokens.
